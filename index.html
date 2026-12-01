@@ -91,7 +91,10 @@ button{cursor:pointer}
 .subBtn{font-family:var(--body);font-weight:700;font-size:clamp(.9rem,1.6vh,1.05rem);padding:.45em 1.2em;border-radius:999px;
   border:1px solid var(--shu);color:var(--shu);background:var(--ink);max-width:100%}
 .subBtn:hover{background:rgba(200,67,43,.06)}
-#jaan .subBtn{margin-top:1vh}
+#jaan .jBtns{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:center;margin-top:1vh}
+#jOk{font-family:var(--display);font-weight:800;letter-spacing:.3em;font-size:clamp(1.2rem,3.6vh,2rem);padding:.45em 1.8em .45em 2.1em;border-radius:999px;border:2px solid var(--gold);background:linear-gradient(180deg,var(--gold-hi),var(--gold) 60%,var(--gold-deep));color:var(--on-gold);box-shadow:0 5px 0 var(--gold-deep);cursor:pointer}
+#jOk:active{transform:translateY(3px);box-shadow:0 2px 0 var(--gold-deep)}
+#jaan .subBtn{font-size:clamp(.95rem,2.4vh,1.3rem);padding:.55em 1.4em}
 .chip.void{text-decoration:line-through;opacity:.6}
 #recList li.void .n,#recList li.void .r{color:var(--muted);text-decoration:line-through}
 #recList .v{font-size:.8rem;color:var(--shu);font-weight:700;margin-left:6px;text-decoration:none;display:inline-block}
@@ -127,8 +130,8 @@ button{cursor:pointer}
   font-size:min(30vw,58vh);color:var(--shu);opacity:.16;transform:rotate(-18deg);user-select:none}
 
 /* ---- 当選演出 ---- */
-#jaan{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2vh;
-  background:radial-gradient(ellipse at center,rgba(201,168,76,.22),transparent 62%),var(--ink);z-index:40;cursor:pointer;
+#jaan{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2vh;cursor:default;
+  background:radial-gradient(ellipse at center,rgba(201,168,76,.22),transparent 62%),var(--ink);z-index:40;
   padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px));text-align:center}
 #jaan .jr{font-family:var(--display);font-weight:800;color:var(--gold-text);font-size:clamp(2rem,8vh,5rem);letter-spacing:.2em}
 #jaan .jn{font-family:var(--display);font-weight:800;font-size:clamp(6rem,min(40vh,34vw),30rem);line-height:1;font-variant-numeric:tabular-nums;
@@ -229,8 +232,10 @@ textarea{width:100%;min-height:3.4em;resize:vertical}
 <div id="jaan" hidden>
   <div class="jr" id="jRank">第1位</div>
   <div class="jn" id="jNum">0<small>番</small></div>
-  <div class="jm">決定！</div>
-  <button id="jRedraw" class="subBtn" type="button">不在（再抽選）</button>
+  <div class="jBtns">
+    <button id="jOk" type="button">決定</button>
+    <button id="jRedraw" class="subBtn" type="button">不在（再抽選）</button>
+  </div>
 </div>
 
 <!-- 設定 -->
@@ -749,7 +754,7 @@ $('cYes').onclick = ()=>{ $('confirmBox').hidden=true; const f=cCb; cCb=null; if
 // ===== 操作 =====
 const anySheetOpen = () => ['setSheet','recSheet','resSheet','confirmBox'].some(id=>!$(id).hidden);
 $('mainBtn').onclick = mainAction;
-$('jaan').onclick = hideJaan;
+$('jOk').onclick = e=>{ e.stopPropagation(); hideJaan(); }; // 背景を押しても閉じない（押し間違い防止）。決定ボタンかスペースキーで閉じる
 // スペースキー：どのボタンにピントがあってもスタート・ストップ（設定などを開いているときは除く）
 const isSpace = e => e.code==='Space' || e.key===' ' || e.key==='Spacebar';
 window.addEventListener('keydown', e=>{
