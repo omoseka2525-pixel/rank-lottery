@@ -59,14 +59,14 @@ button{cursor:pointer}
 }
 #imgPane img{width:100%;height:100%;object-fit:contain;max-width:100%}
 #imgEmpty{color:var(--muted);text-align:center;padding:16px}
-#drawPane{min-height:0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2vh,22px);text-align:center;overflow:auto}
+#drawPane{min-height:0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(6px,1.5vh,18px);text-align:center;overflow:auto}
 
-#rankLbl{font-family:var(--display);font-weight:800;color:var(--gold-text);letter-spacing:.2em;font-size:clamp(1.6rem,6vh,3.4rem);line-height:1.2}
+#rankLbl{font-family:var(--display);font-weight:800;color:var(--gold-text);letter-spacing:.2em;font-size:clamp(1.5rem,5.5vh,3.4rem);line-height:1.2}
 #rankLbl b{font-size:1.35em;color:var(--gold-deep);margin-inline:.1em}
 #numWrap{display:flex;align-items:baseline;justify-content:center;gap:.08em;line-height:1}
 #num{
   font-family:var(--display);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.02em;
-  font-size:clamp(5rem,min(36vh,26vw),28rem);
+  font-size:clamp(4.5rem,min(30vh,24vw),26rem);
   background:linear-gradient(180deg,var(--gold) 0%,var(--gold-deep) 100%);
   -webkit-background-clip:text;background-clip:text;color:transparent;
   display:inline-block;text-align:center;filter:drop-shadow(0 3px 0 rgba(138,100,32,.18))
@@ -87,6 +87,16 @@ button{cursor:pointer}
 #mainBtn.stop{background:var(--ink);color:var(--gold-deep);box-shadow:0 6px 0 var(--gold-deep)}
 #mainBtn:disabled{opacity:.5;cursor:default}
 #hint{color:var(--muted);font-size:.85rem}
+.subBtn{font-family:var(--body);font-weight:700;font-size:clamp(.9rem,1.6vh,1.05rem);padding:.45em 1.2em;border-radius:999px;
+  border:1px solid var(--shu);color:var(--shu);background:var(--ink);max-width:100%}
+.subBtn:hover{background:rgba(200,67,43,.06)}
+#jaan .subBtn{margin-top:1vh}
+.chip.void{text-decoration:line-through;opacity:.6}
+#recList li.void .n,#recList li.void .r{color:var(--muted);text-decoration:line-through}
+#recList .v{font-size:.8rem;color:var(--shu);font-weight:700;margin-left:6px;text-decoration:none;display:inline-block}
+#recList .mini{font-size:.8rem;padding:3px 10px;border-radius:999px;border:1px solid var(--shu);color:var(--shu);background:transparent;white-space:nowrap}
+#voidLine{color:var(--muted);font-size:.85rem;margin:0}
+#numCount{font-weight:700;color:var(--gold-text)}
 
 #chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:min(100%,900px)}
 .chip{border:1px solid var(--line);border-radius:6px;padding:3px 10px;font-variant-numeric:tabular-nums;font-size:.9rem;color:var(--muted);white-space:nowrap}
@@ -163,7 +173,7 @@ textarea{width:100%;min-height:3.4em;resize:vertical}
 .btn.danger{border-color:var(--shu);color:var(--shu)}
 
 #recList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-#recList li{display:grid;grid-template-columns:5em 1fr auto;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums}
+#recList li{display:grid;grid-template-columns:5em 1fr auto auto;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums}
 #recList .r{font-family:var(--display);font-weight:800;color:var(--gold-text)}
 #recList .n{font-family:var(--display);font-weight:800;font-size:1.4rem}
 #recList .t{color:var(--muted);font-size:.85rem}
@@ -175,6 +185,7 @@ textarea{width:100%;min-height:3.4em;resize:vertical}
 .res .n{font-family:var(--display);font-weight:800;font-size:1.8rem;font-variant-numeric:tabular-nums}
 .res.top{border-color:var(--gold)}
 #confirmBox .panel{width:min(100%,440px)}
+#confirmBox{z-index:45} /* 当選演出（40）より手前に出す */
 
 @media (prefers-reduced-motion:reduce){ #num.land,#jaan .jn{animation:none} }
 </style>
@@ -203,6 +214,7 @@ textarea{width:100%;min-height:3.4em;resize:vertical}
     <div id="rankLbl">第<b>1</b>位</div>
     <div id="numWrap"><span id="num">？？？</span><span id="numUnit">番</span></div>
     <button id="mainBtn" type="button">スタート</button>
+    <button id="redrawBtn" class="subBtn" type="button" hidden>不在のため無効にして再抽選</button>
     <div id="hint">スペースキーでもスタート・ストップできます（効かないときは画面を一度クリック）</div>
     <div id="chips"></div>
   </section>
@@ -217,6 +229,7 @@ textarea{width:100%;min-height:3.4em;resize:vertical}
   <div class="jr" id="jRank">第1位</div>
   <div class="jn" id="jNum">0<small>番</small></div>
   <div class="jm">決定！</div>
+  <button id="jRedraw" class="subBtn" type="button">不在のため無効にして再抽選</button>
 </div>
 
 <!-- 設定 -->
@@ -229,29 +242,28 @@ textarea{width:100%;min-height:3.4em;resize:vertical}
       <input type="text" id="fTitle" maxlength="40" placeholder="例：忘年会 大抽選会">
     </div>
     <div class="sec">
-      <span class="lbl">番号の範囲 <span class="req">必須</span></span>
-      <div class="row">
-        <input type="number" id="fMin" min="0" step="1" inputmode="numeric" aria-label="開始番号"> 番 〜
-        <input type="number" id="fMax" min="1" step="1" inputmode="numeric" aria-label="上限番号"> 番まで
-      </div>
+      <label for="fNums">参加者の番号 <span class="req">必須</span></label>
+      <textarea id="fNums" placeholder="例：1-78, 130, 148, 159"></textarea>
+      <p class="note">続いている番号は「1-78」のようにまとめて書けます。飛び飛びの番号はカンマか空白で区切ります。ここに書いた番号だけが抽選の対象です。<br>対象：<span id="numCount">—</span></p>
       <p class="ferr" id="eRange" hidden></p>
     </div>
     <div class="sec">
       <span class="lbl">決める順位 <span class="req">必須</span></span>
-      <div class="row">上位 <input type="number" id="fRanks" min="1" max="100" step="1" inputmode="numeric" aria-label="決める順位の数"> 位まで（1つの順位に1人）</div>
+      <div class="row">第1位 〜 第 <input type="number" id="fRanks" min="1" max="100" step="1" inputmode="numeric" aria-label="いちばん下の順位"> 位（1つの順位に1人）</div>
       <p class="ferr" id="eRanks" hidden></p>
-      <div class="row"><span class="note">抽選する順番</span>
+      <div class="row"><span class="note">スタートする順位</span>
         <span class="seg">
-          <input type="radio" name="order" id="oTop" value="top"><label for="oTop">1位から</label>
-          <input type="radio" name="order" id="oBottom" value="bottom"><label for="oBottom">下の順位から</label>
+          <input type="radio" name="order" id="oBottom" value="bottom"><label for="oBottom" id="oBottomLbl">第7位から</label>
+          <input type="radio" name="order" id="oTop" value="top"><label for="oTop" id="oTopLbl">第1位から</label>
         </span>
       </div>
+      <p class="note" id="orderNote"></p>
     </div>
     <div class="sec">
       <label for="fExclude">当てない番号</label>
-      <textarea id="fExclude" placeholder="例：13, 44, 150-155"></textarea>
+      <textarea id="fExclude" placeholder="例：13, 44"></textarea>
       <p class="ferr" id="eExclude" hidden></p>
-      <p class="note">カンマか空白で区切ります。「150-155」のように続き番号もまとめて書けます。</p>
+      <p class="note">参加者の番号の中から、外したい番号があれば書きます。不在で無効にした番号は、ここに書かなくても自動で外れます。</p>
     </div>
     <div class="sec">
       <span class="lbl">順位ごとに当てたい番号</span>
@@ -295,6 +307,7 @@ textarea{width:100%;min-height:3.4em;resize:vertical}
     <h2>記録</h2>
     <p class="note" id="recNote"></p>
     <ul id="recList"></ul>
+    <p id="voidLine" hidden></p>
     <textarea id="copyBox" hidden readonly aria-label="コピー用の結果"></textarea>
     <div class="actions">
       <button type="button" class="btn danger" id="clearAll">すべて消して最初から</button>
@@ -332,7 +345,7 @@ const DEMO = false; // 本番版にするときは false（「デモ版」の判
 // 効果音のデータはページの最後で読み込む（先にくじを動かせるように）
 
 const KEY = 'rank-lottery-v1', IMG_KEY = 'rank-lottery-img-v1';
-const DEF = {title:'抽選会', min:1, max:200, ranks:10, order:'top', exclude:'', fixed:{}, memo:{}, useImage:false, sound:true};
+const DEF = {title:'抽選会', numbers:'1-200', ranks:7, order:'bottom', exclude:'', fixed:{}, memo:{}, useImage:false, sound:true};
 const $ = id => document.getElementById(id);
 
 let S = {settings:{...DEF}, records:[], configured:false};
@@ -341,7 +354,12 @@ let phase = 'idle';      // idle / spin / stopping / done
 let curRank = null, spinTimer = null;
 
 function load(){
-  try{ const v = JSON.parse(localStorage.getItem(KEY)||'null'); if(v && v.settings){ S = {settings:{...DEF, ...v.settings}, records:Array.isArray(v.records)?v.records:[], configured:!!v.configured}; } }catch(e){}
+  try{ const v = JSON.parse(localStorage.getItem(KEY)||'null'); if(v && v.settings){
+    const old = v.settings;
+    // 以前の「開始〜上限」形式の設定を、番号の書き方に置き換える
+    if(!old.numbers && old.min!=null && old.max!=null) old.numbers = `${old.min}-${old.max}`;
+    delete old.min; delete old.max;
+    S = {settings:{...DEF, ...old}, records:Array.isArray(v.records)?v.records:[], configured:!!v.configured}; } }catch(e){}
   try{ imgData = localStorage.getItem(IMG_KEY) || ''; }catch(e){}
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
@@ -361,19 +379,37 @@ function parseList(str){
 
 const st = () => S.settings;
 const orderList = () => { const k=st().ranks, a=[]; for(let i=1;i<=k;i++) a.push(i); return st().order==='bottom' ? a.reverse() : a; };
-const recOf = r => S.records.find(x=>x.rank===r);
+const valid = () => S.records.filter(x=>!x.void);
+const recOf = r => S.records.find(x=>x.rank===r && !x.void);
+const voidNums = () => S.records.filter(x=>x.void).map(x=>x.num);
 const nextRank = () => orderList().find(r=>!recOf(r)) ?? null;
 
+// 抽選の対象（参加者の番号 − 当てない番号）
+let uniCache = {key:null, list:[]};
+function universe(){
+  const k = st().numbers + '|' + st().exclude;
+  if(uniCache.key!==k){
+    const ex = parseList(st().exclude).nums;
+    uniCache = {key:k, list:[...parseList(st().numbers).nums].filter(n=>!ex.has(n)).sort((a,b)=>a-b)};
+  }
+  return uniCache.list;
+}
+// まだ当たっていない番号（当選済み・不在で無効にした番号・他の順位に指定した番号を除く）
 function pool(){
-  const ex = parseList(st().exclude).nums;
   const used = new Set(S.records.map(r=>r.num));
-  const fixedNums = new Set(Object.values(st().fixed).filter(v=>v!==''&&v!=null).map(Number));
-  const p = [];
-  for(let n=st().min; n<=st().max; n++) if(!ex.has(n) && !used.has(n) && !fixedNums.has(n)) p.push(n);
-  return p;
+  const fixedNums = new Set(Object.entries(st().fixed).filter(([r,v])=>v!==''&&v!=null && !recOf(+r)).map(([r,v])=>Number(v)));
+  return universe().filter(n=>!used.has(n) && !fixedNums.has(n));
+}
+// その順位に指定した番号（無効・当選済みなら使わない）
+function fixedFor(r){
+  const f = st().fixed[r];
+  if(f===''||f==null) return null;
+  const n = Number(f);
+  if(S.records.some(x=>x.num===n)) return null;
+  return n;
 }
 const rnd = a => a[Math.floor(Math.random()*a.length)];
-const rndShow = () => st().min + Math.floor(Math.random()*(st().max-st().min+1));
+const rndShow = () => { const p = pool(); return rnd(p.length ? p : universe()); };
 
 // ===== 音（ブラウザの音声エンジンで直接鳴らす。埋め込み音声の読み込み制限を受けない） =====
 let actx=null, drumBuf=null, jaanBuf=null, drumNode=null, audioReady=null;
@@ -421,15 +457,22 @@ function render(){
   if(phase==='spin'){ btn.textContent='ストップ'; }
   else if(phase==='stopping'){ btn.textContent='……'; }
   else if(nr==null){ btn.textContent='結果一覧を見る'; }
+  else if(S.records.some(x=>x.void && x.rank===nr)){ btn.textContent=`第${nr}位 再抽選スタート`; }
   else if(phase==='done'){ btn.textContent=`第${nr}位 スタート`; }
   else { btn.textContent='スタート'; }
+
+  // 直前の当選を「不在」で無効にするボタン
+  const last = S.records[S.records.length-1];
+  const canVoid = last && !last.void && (phase==='idle' || phase==='done');
+  $('redrawBtn').hidden = !canVoid;
+  if(canVoid) $('redrawBtn').textContent = `第${last.rank}位 ${last.num}番 不在 → 無効にして再抽選`;
 
   if(phase==='idle'){
     if(nr==null){ $('rankLbl').innerHTML='全順位 決定'; $('num').textContent='—'; }
     else { $('rankLbl').innerHTML=`第<b>${nr}</b>位`; $('num').textContent='？？？'; }
   }
   // 番号の幅をそろえる
-  $('num').style.minWidth = String(st().max).length*0.62 + 'em';
+  const u = universe(); $('num').style.minWidth = String(u.length ? u[u.length-1] : 0).length*0.62 + 'em';
 
   const chips = $('chips'); chips.innerHTML='';
   for(let r=1;r<=st().ranks;r++){
@@ -451,8 +494,7 @@ function mainAction(){
 
 function startSpin(){
   curRank = nextRank();
-  const fixed = st().fixed[curRank];
-  if((fixed===''||fixed==null) && pool().length===0){ showConfirm('抽選できる番号が残っていません。設定の範囲・当てない番号を見直してください。', null); return; }
+  if(fixedFor(curRank)==null && pool().length===0){ showConfirm('抽選できる番号が残っていません。設定の「参加者の番号」と「当てない番号」を見直してください。', null); return; }
   phase='spin';
   $('rankLbl').innerHTML=`第<b>${curRank}</b>位`;
   $('num').classList.remove('land'); $('num').classList.add('spin');
@@ -464,8 +506,8 @@ function startSpin(){
 function stopSpin(){
   phase='stopping'; render();
   clearInterval(spinTimer);
-  const f = st().fixed[curRank];
-  const result = (f!=='' && f!=null) ? Number(f) : rnd(pool());
+  const f = fixedFor(curRank);
+  const result = f!=null ? f : rnd(pool());
   const delays = [60,70,85,100,120,145,175,210,255,310];
   let i=0;
   const step = () => {
@@ -489,6 +531,18 @@ function land(num){
 }
 function hideJaan(){ $('jaan').hidden = true; if(nextRank()==null){ openRes(); } }
 
+// ===== 不在で無効にして再抽選 =====
+function voidRecord(rec, after){
+  showConfirm(`第${rec.rank}位の ${rec.num}番 を「不在」で無効にします。${rec.num}番 はこのあとの抽選から外れ、第${rec.rank}位 をもう一度抽選できます。`, ()=>{
+    rec.void = true; rec.voidAt = Date.now(); save();
+    $('jaan').hidden = true;
+    phase='idle'; curRank=null; render();
+    if(after) after();
+  });
+}
+$('redrawBtn').onclick = ()=>{ $('redrawBtn').blur(); const last=S.records[S.records.length-1]; if(last && !last.void) voidRecord(last); };
+$('jRedraw').onclick = e=>{ e.stopPropagation(); const last=S.records[S.records.length-1]; if(last && !last.void) voidRecord(last); };
+
 // ===== 設定 =====
 let fixedDraft = {}, memoDraft = {};
 function buildFixedRows(n){
@@ -505,13 +559,13 @@ function buildFixedRows(n){
 }
 function openSet(){
   const s = st();
-  $('fTitle').value=s.title; $('fMin').value=s.min; $('fMax').value=s.max; $('fRanks').value=s.ranks;
+  $('fTitle').value=s.title; $('fNums').value=s.numbers; $('fRanks').value=s.ranks;
   $(s.order==='bottom'?'oBottom':'oTop').checked=true;
   $('fExclude').value=s.exclude;
   $(s.useImage?'iOn':'iOff').checked=true;
   $(s.sound?'sOn':'sOff').checked=true;
   fixedDraft = {...s.fixed}; memoDraft = {...s.memo};
-  $('fixedList').innerHTML=''; buildFixedRows(s.ranks);
+  $('fixedList').innerHTML=''; buildFixedRows(s.ranks); syncNumCount(); syncOrderLbl();
   syncImgRow(); clearErrs();
   $('cancelSet').hidden = !S.configured;
   $('setSheet').hidden=false;
@@ -521,7 +575,22 @@ function syncImgRow(){
   $('imgPreview').hidden = !imgData; if(imgData) $('imgPreview').src = imgData;
   $('clearImg').hidden = !imgData;
 }
-$('fRanks').addEventListener('input', ()=>{ const n=Math.max(1,Math.min(100,parseInt(norm($('fRanks').value))||0)); if(n) buildFixedRows(n); });
+$('fRanks').addEventListener('input', ()=>{ const n=Math.max(1,Math.min(100,parseInt(norm($('fRanks').value))||0)); if(n) buildFixedRows(n); syncOrderLbl(); });
+function syncOrderLbl(){
+  const n = Math.max(1, Math.min(100, parseInt(norm($('fRanks').value))||1));
+  $('oBottomLbl').textContent = `第${n}位から`;
+  $('oTopLbl').textContent = '第1位から';
+  $('orderNote').textContent = $('oBottom').checked
+    ? `第${n}位 → 第${n>1?n-1:1}位 → … → 第1位 の順に抽選します。`
+    : `第1位 → 第2位 → … → 第${n}位 の順に抽選します。`;
+}
+document.querySelectorAll('input[name=order]').forEach(r=>r.addEventListener('change', syncOrderLbl));
+function syncNumCount(){
+  const a = parseList($('fNums').value), ex = parseList($('fExclude').value);
+  const n = [...a.nums].filter(x=>!ex.nums.has(x)).length;
+  $('numCount').textContent = a.bad.length ? '読めない書き方があります' : `${n}人`;
+}
+['fNums','fExclude'].forEach(id=>$(id).addEventListener('input', syncNumCount));
 document.querySelectorAll('input[name=useImg]').forEach(r=>r.addEventListener('change', syncImgRow));
 
 function applySettings(){
@@ -530,19 +599,17 @@ function applySettings(){
   const bad=new Set();
   const add=(box,msg,...ids)=>{ (errs[box]=errs[box]||[]).push(msg); ids.forEach(i=>bad.add(i)); };
   const title = $('fTitle').value.trim();
-  const rawMin=norm($('fMin').value).trim(), rawMax=norm($('fMax').value).trim(), rawRanks=norm($('fRanks').value).trim();
-  const min = parseInt(rawMin), max = parseInt(rawMax), ranks = parseInt(rawRanks);
-  if(rawMin==='') add('eRange','開始番号を入力してください。','fMin');
-  else if(!Number.isInteger(min) || min<0) add('eRange','開始番号は0以上の数字で入力してください。','fMin');
-  if(rawMax==='') add('eRange','上限番号を入力してください。','fMax');
-  else if(!Number.isInteger(max) || max<1) add('eRange','上限番号は1以上の数字で入力してください。','fMax');
-  if(Number.isInteger(min)&&Number.isInteger(max)&&min>=max) add('eRange','上限番号は開始番号より大きくしてください。','fMax');
-  if(Number.isInteger(min)&&Number.isInteger(max)&&max-min>99999) add('eRange','番号の範囲は10万件までにしてください。','fMax');
+  const rawNums=$('fNums').value.trim(), rawRanks=norm($('fRanks').value).trim();
+  const ranks = parseInt(rawRanks);
+  const nl = parseList(rawNums);
+  if(rawNums==='') add('eRange','参加者の番号を入力してください（例：1-78, 130, 148, 159）。','fNums');
+  else if(nl.bad.length) add('eRange',`読めない書き方があります：${nl.bad.join('、')}`,'fNums');
+  else if(nl.nums.size>100000) add('eRange','番号は10万件までにしてください。','fNums');
   if(rawRanks==='') add('eRanks','何位まで決めるか入力してください。','fRanks');
-  else if(!Number.isInteger(ranks) || ranks<1 || ranks>100) add('eRanks','決める順位は1〜100で入力してください。','fRanks');
+  else if(!/^\d+$/.test(rawRanks) || ranks<1 || ranks>100) add('eRanks','決める順位は1〜100で入力してください。','fRanks');
   const ex = parseList($('fExclude').value);
   if(ex.bad.length) add('eExclude',`読めない書き方があります：${ex.bad.join('、')}`,'fExclude');
-  const maxRec = S.records.reduce((m,r)=>Math.max(m,r.rank),0);
+  const maxRec = valid().reduce((m,r)=>Math.max(m,r.rank),0);
   if(Number.isInteger(ranks) && ranks<maxRec) add('eRanks',`第${maxRec}位まで抽選済みなので、${maxRec}位以上にしてください（やり直すときは「記録」から消せます）。`,'fRanks');
 
   const fixed={}, memo={}, seen={};
@@ -553,16 +620,18 @@ function applySettings(){
     const v = norm(inp.value).trim(); if(v==='') return;
     const n = parseInt(v);
     if(!/^\d+$/.test(v)){ add('eFixed',`第${r}位の番号が数字ではありません。`,inp.id); return; }
-    if(Number.isInteger(min)&&Number.isInteger(max)&&(n<min||n>max)) add('eFixed',`第${r}位の ${n} 番が範囲（${min}〜${max}）の外です。`,inp.id);
+    if(!nl.bad.length && !nl.nums.has(n)) add('eFixed',`第${r}位の ${n} 番が「参加者の番号」に入っていません。`,inp.id);
     if(ex.nums.has(n)) add('eFixed',`第${r}位の ${n} 番が「当てない番号」に入っています。`,inp.id);
-    if(S.records.some(x=>x.num===n)) add('eFixed',`第${r}位の ${n} 番はすでに当選しています。`,inp.id);
+    if(S.records.some(x=>x.num===n && !x.void)) add('eFixed',`第${r}位の ${n} 番はすでに当選しています。`,inp.id);
+    if(S.records.some(x=>x.num===n && x.void)) add('eFixed',`第${r}位の ${n} 番は不在で無効にした番号です。`,inp.id);
     if(seen[n]) add('eFixed',`${n} 番が第${seen[n]}位と第${r}位の両方に入っています。`,inp.id,'fx'+seen[n]);
     seen[n]=r; fixed[r]=n;
   });
   if($('iOn').checked && !imgData) add('eImg','画像を選んでください（入れない場合は「入れない」を選びます）。','pickImg');
   if(!Object.keys(errs).length){
-    let avail=0; for(let n=min;n<=max;n++) if(!ex.nums.has(n)) avail++;
-    if(avail<ranks) add('eRanks',`当てられる番号が${avail}個しかなく、${ranks}位まで決められません。`,'fRanks','fMax');
+    const vn = new Set(voidNums());
+    const avail = [...nl.nums].filter(n=>!ex.nums.has(n) && !vn.has(n)).length;
+    if(avail<ranks) add('eRanks',`当てられる番号が${avail}個しかなく、第${ranks}位まで決められません。`,'fRanks','fNums');
   }
   if(Object.keys(errs).length){
     Object.entries(errs).forEach(([box,msgs])=>{ $(box).textContent=msgs.join('\n'); $(box).hidden=false; });
@@ -573,7 +642,7 @@ function applySettings(){
     return;
   }
 
-  S.settings = {title, min, max, ranks, order:document.querySelector('input[name=order]:checked').value,
+  S.settings = {title, numbers:rawNums, ranks, order:document.querySelector('input[name=order]:checked').value,
     exclude:$('fExclude').value.trim(), fixed, memo, useImage:$('iOn').checked, sound:$('sOn').checked};
   S.configured = true; save(); saveImg();
   $('setSheet').hidden=true;
@@ -610,11 +679,21 @@ const tm = t => { const d=new Date(t); return `${pad(d.getHours())}:${pad(d.getM
 function openRec(){
   const ul=$('recList'); ul.innerHTML='';
   $('recNote').textContent = S.records.length ? `抽選した順に ${S.records.length} 件（このブラウザに自動で残ります）` : 'まだ抽選していません。';
+  const busy = phase==='spin' || phase==='stopping';
   S.records.forEach(r=>{
     const li=document.createElement('li');
-    li.innerHTML=`<span class="r">第${r.rank}位</span><span class="n">${r.num}番</span><span class="t">${tm(r.at)}</span>`;
+    if(r.void) li.className='void';
+    li.innerHTML=`<span class="r">第${r.rank}位</span><span class="n">${r.num}番${r.void?'<span class="v">不在・無効</span>':''}</span><span class="t">${tm(r.at)}</span><span></span>`;
+    if(!r.void && !busy){
+      const b=document.createElement('button'); b.type='button'; b.className='mini'; b.textContent='不在→再抽選';
+      b.onclick=()=>voidRecord(r, openRec);
+      li.lastChild.appendChild(b);
+    }
     ul.appendChild(li);
   });
+  const vn = voidNums();
+  $('voidLine').hidden = !vn.length;
+  $('voidLine').textContent = vn.length ? `不在で無効にした番号（以降の抽選から除外）：${vn.join('、')}番` : '';
   $('copyBox').hidden=true;
   $('undoLast').disabled = !S.records.length || phase==='spin' || phase==='stopping';
   $('recSheet').hidden=false;
@@ -622,6 +701,7 @@ function openRec(){
 function resultText(){
   const lines=[`${st().title ? st().title+'　' : ''}抽選結果`];
   for(let r=1;r<=st().ranks;r++){ const rec=recOf(r); lines.push(`第${r}位　${rec?rec.num+'番':'未抽選'}`); }
+  const vn = voidNums(); if(vn.length) lines.push(`不在で無効：${vn.join('、')}番`);
   return lines.join('\n');
 }
 $('recBtn').onclick = openRec;
@@ -637,7 +717,7 @@ $('undoLast').onclick = ()=>{
   showConfirm(`第${last.rank}位（${last.num}番）を取り消して、もう一度抽選できるようにします。`, ()=>{ S.records.pop(); save(); phase='idle'; curRank=null; openRec(); render(); });
 };
 $('clearAll').onclick = ()=>{
-  showConfirm('記録をすべて消して、第1位から抽選し直します。設定と画像は残ります。', ()=>{ S.records=[]; save(); phase='idle'; curRank=null; openRec(); render(); });
+  showConfirm('記録（不在で無効にした番号も含む）をすべて消して、最初から抽選し直します。設定と画像は残ります。', ()=>{ S.records=[]; save(); phase='idle'; curRank=null; openRec(); render(); });
 };
 $('showRes').onclick = ()=>{ $('recSheet').hidden=true; openRes(); };
 
