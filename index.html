@@ -108,16 +108,15 @@ button{cursor:pointer}
 .chip.cur{border-color:var(--gold);color:var(--gold-deep);background:var(--lacquer)}
 .chip.got{border-color:var(--gold-deep)}
 
-/* 画像なし：番号とボタンを大きく */
-#stage.with-img #rankLbl{font-size:clamp(1.2rem,4vh,2.4rem)}
-#stage.with-img #num{font-size:clamp(4rem,min(26vh,13vw),18rem)}
-#stage.with-img #numUnit{font-size:clamp(1.1rem,min(5vh,3vw),3rem)}
-#stage.with-img #mainBtn{font-size:clamp(1.1rem,min(4vh,2.6vw),1.8rem)}
-@media (orientation:landscape){ #stage.with-img{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} }
-@media (orientation:portrait){
-  #stage.with-img{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
-  #stage.with-img #num{font-size:clamp(3.5rem,min(16vh,30vw),12rem)}
-}
+/* 画像あり：画像を上、抽選を下に置く（上4割・下6割） */
+#stage.with-img{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,40fr) minmax(0,60fr);gap:10px}
+#stage.with-img #drawPane{gap:clamp(4px,1vh,12px)}
+#stage.with-img #evTitle{font-size:clamp(1.1rem,3.6vh,2.2rem)}
+#stage.with-img #rankLbl{font-size:clamp(1.1rem,3.6vh,2.2rem)}
+#stage.with-img #num{font-size:clamp(3rem,min(17vh,24vw),13rem)}
+#stage.with-img #numUnit{font-size:clamp(1rem,4vh,2.6rem)}
+#stage.with-img #mainBtn{font-size:clamp(1rem,3.2vh,1.6rem)}
+#stage.with-img #hint{display:none}
 @media (max-width:520px){
   .barBtn span{display:none}
   #num{font-size:clamp(5rem,min(30vh,40vw),20rem)}
@@ -168,6 +167,12 @@ textarea{width:100%;min-height:3.4em;resize:vertical}
 #fixedList input[type=number]{width:100%}
 #fixedList input[type=text]{width:100%}
 #imgPreview{max-width:100%;max-height:140px;border:1px solid var(--line);border-radius:6px}
+.imgSub{font-weight:700;margin:6px 0 0}
+#rankImgs{display:grid;grid-template-columns:auto auto auto minmax(0,1fr);gap:8px 10px;align-items:center}
+#rankImgs .rk{font-family:var(--display);font-weight:800;color:var(--gold-text);white-space:nowrap}
+#rankImgs .btn{padding:6px 12px;font-size:.88rem}
+#rankImgs img{max-height:56px;max-width:100px;border:1px solid var(--line);border-radius:4px;justify-self:start}
+#rankImgs .none{color:var(--muted);font-size:.82rem}
 .req{font-size:.75rem;color:var(--shu);border:1px solid var(--shu);border-radius:4px;padding:0 6px;margin-left:6px;font-weight:700;letter-spacing:0}
 #err{color:var(--shu);background:rgba(200,67,43,.06);border:1px solid var(--shu);border-radius:6px;padding:10px 12px;margin:0;white-space:pre-line}
 .actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
@@ -209,9 +214,9 @@ textarea{width:100%;min-height:3.4em;resize:vertical}
 </header>
 
 <main id="stage">
-  <div id="imgPane" hidden title="クリックで画像を選ぶ">
+  <div id="imgPane" hidden>
     <img id="stageImg" alt="" hidden>
-    <div id="imgEmpty">ここをクリックして画像を選ぶ<br><small>（16:9 推奨）</small></div>
+    <div id="imgEmpty">画像は「設定」から入れられます<br><small>（16:9 推奨）</small></div>
   </div>
   <section id="drawPane">
     <h1 id="evTitle">抽選会</h1>
@@ -285,10 +290,17 @@ textarea{width:100%;min-height:3.4em;resize:vertical}
           <input type="radio" name="useImg" id="iOn" value="on"><label for="iOn">入れる（画面の半分）</label>
         </span>
       </div>
-      <div class="row" id="imgRow" hidden>
-        <button type="button" class="btn" id="pickImg">画像を選ぶ</button>
-        <button type="button" class="btn" id="clearImg">画像を外す</button>
-        <img id="imgPreview" alt="選んだ画像" hidden>
+      <div id="imgRow" hidden>
+        <p class="imgSub">共通の画像</p>
+        <p class="note">順位ごとの画像を入れていない順位では、この画像が出ます。</p>
+        <div class="row">
+          <button type="button" class="btn" id="pickImg">画像を選ぶ</button>
+          <button type="button" class="btn" id="clearImg">画像を外す</button>
+          <img id="imgPreview" alt="共通の画像" hidden>
+        </div>
+        <p class="imgSub" style="margin-top:14px">順位ごとの画像（任意）</p>
+        <p class="note">入れた順位では、その順位の抽選中と当選後に、この画像に切り替わります。</p>
+        <div id="rankImgs"></div>
       </div>
       <p class="ferr" id="eImg" hidden></p>
     </div>
@@ -355,7 +367,7 @@ const DEF = {title:'抽選会', numbers:'1-200', ranks:7, order:'bottom', exclud
 const $ = id => document.getElementById(id);
 
 let S = {settings:{...DEF}, records:[], configured:false};
-let imgData = '';
+let IMG = {}; // 'c'=共通、'1','2',…=順位ごと（中身は画像データ）
 let phase = 'idle';      // idle / spin / stopping / done
 let curRank = null, spinTimer = null;
 
@@ -366,10 +378,28 @@ function load(){
     if(!old.numbers && old.min!=null && old.max!=null) old.numbers = `${old.min}-${old.max}`;
     delete old.min; delete old.max;
     S = {settings:{...DEF, ...old}, records:Array.isArray(v.records)?v.records:[], configured:!!v.configured}; } }catch(e){}
-  try{ imgData = localStorage.getItem(IMG_KEY) || ''; }catch(e){}
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
-function saveImg(){ try{ if(imgData) localStorage.setItem(IMG_KEY, imgData); else localStorage.removeItem(IMG_KEY); }catch(e){} }
+// 画像はブラウザ内のデータベースに保存（ブラウザの小さい保存枠では複数枚入らないため）
+let idbP = null;
+function idb(){
+  if(!idbP) idbP = new Promise((ok,ng)=>{ try{ const q=indexedDB.open('rank-lottery-imgs',1); q.onupgradeneeded=()=>q.result.createObjectStore('imgs'); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }catch(e){ ng(e); } });
+  return idbP;
+}
+async function imgPut(k,v){ try{ const db=await idb(); await new Promise((ok,ng)=>{ const t=db.transaction('imgs','readwrite'); v?t.objectStore('imgs').put(v,k):t.objectStore('imgs').delete(k); t.oncomplete=ok; t.onerror=()=>ng(t.error); }); }catch(e){} }
+async function imgLoadAll(){
+  try{
+    const db=await idb();
+    await new Promise((ok,ng)=>{ const t=db.transaction('imgs','readonly'), st=t.objectStore('imgs'), cur=st.openCursor();
+      cur.onsuccess=()=>{ const c=cur.result; if(c){ IMG[c.key]=c.value; c.continue(); } }; t.oncomplete=ok; t.onerror=()=>ng(t.error); });
+  }catch(e){}
+  // 以前の版で保存していた1枚の画像を「共通の画像」に引き継ぐ
+  try{ const old=localStorage.getItem(IMG_KEY); if(old){ if(!IMG.c){ IMG.c=old; await imgPut('c',old); } localStorage.removeItem(IMG_KEY); } }catch(e){}
+}
+function setImg(k,v){ if(v) IMG[k]=v; else delete IMG[k]; imgPut(k,v); }
+function hasAnyImg(ranks){ if(IMG.c) return true; for(let r=1;r<=ranks;r++) if(IMG[r]) return true; return false; }
+// その順位で出す画像（順位ごとの画像がなければ共通の画像）
+const imgFor = r => (r!=null && IMG[r]) || IMG.c || '';
 
 // 全角数字・記号をそろえる
 function norm(s){ return String(s).replace(/[０-９]/g, c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[－ー―〜～~]/g,'-'); }
@@ -451,10 +481,11 @@ function render(){
   const withImg = !!st().useImage;
   $('stage').classList.toggle('with-img', withImg);
   $('imgPane').hidden = !withImg;
-  $('stageImg').hidden = !imgData; if(imgData) $('stageImg').src = imgData;
-  $('imgEmpty').hidden = !!imgData;
-
   const nr = nextRank();
+  const showRank = (phase==='idle') ? nr : curRank;
+  const im = imgFor(showRank);
+  $('stageImg').hidden = !im; if(im && $('stageImg').getAttribute('src')!==im) $('stageImg').src = im;
+  $('imgEmpty').hidden = !!im || hasAnyImg(st().ranks);
   const btn = $('mainBtn');
   btn.classList.toggle('stop', phase==='spin');
   btn.disabled = phase==='stopping';
@@ -578,10 +609,26 @@ function openSet(){
 }
 function syncImgRow(){
   $('imgRow').hidden = !$('iOn').checked;
-  $('imgPreview').hidden = !imgData; if(imgData) $('imgPreview').src = imgData;
-  $('clearImg').hidden = !imgData;
+  $('imgPreview').hidden = !IMG.c; if(IMG.c) $('imgPreview').src = IMG.c;
+  $('clearImg').hidden = !IMG.c;
+  buildRankImgs();
 }
-$('fRanks').addEventListener('input', ()=>{ const n=Math.max(1,Math.min(100,parseInt(norm($('fRanks').value))||0)); if(n) buildFixedRows(n); syncOrderLbl(); });
+function buildRankImgs(){
+  const n = Math.max(1, Math.min(100, parseInt(norm($('fRanks').value))||1));
+  const box = $('rankImgs'); box.innerHTML='';
+  for(let r=1;r<=n;r++){
+    const lab=document.createElement('span'); lab.className='rk'; lab.textContent=`第${r}位`;
+    const pick=document.createElement('button'); pick.type='button'; pick.className='btn'; pick.textContent=IMG[r]?'変える':'画像を選ぶ'; pick.id='pi'+r;
+    pick.onclick=()=>pickImage(String(r));
+    const clr=document.createElement('button'); clr.type='button'; clr.className='btn'; clr.textContent='外す'; if(!IMG[r]) clr.style.visibility='hidden'; // 列をそろえるため枠は残す
+    clr.onclick=()=>{ setImg(String(r),''); syncImgRow(); render(); };
+    let th;
+    if(IMG[r]){ th=document.createElement('img'); th.src=IMG[r]; th.alt=`第${r}位の画像`; }
+    else { th=document.createElement('span'); th.className='none'; th.textContent='（共通の画像）'; }
+    box.append(lab,pick,clr,th);
+  }
+}
+$('fRanks').addEventListener('input', ()=>{ const n=Math.max(1,Math.min(100,parseInt(norm($('fRanks').value))||0)); if(n){ buildFixedRows(n); if(!$('imgRow').hidden) buildRankImgs(); } syncOrderLbl(); });
 function syncOrderLbl(){
   const n = Math.max(1, Math.min(100, parseInt(norm($('fRanks').value))||1));
   $('oBottomLbl').textContent = `第${n}位から`;
@@ -633,7 +680,7 @@ function applySettings(){
     if(seen[n]) add('eFixed',`${n} 番が第${seen[n]}位と第${r}位の両方に入っています。`,inp.id,'fx'+seen[n]);
     seen[n]=r; fixed[r]=n;
   });
-  if($('iOn').checked && !imgData) add('eImg','画像を選んでください（入れない場合は「入れない」を選びます）。','pickImg');
+  if($('iOn').checked && !hasAnyImg(Number.isInteger(ranks)?ranks:1)) add('eImg','画像を1枚以上選んでください（入れない場合は「入れない」を選びます）。','pickImg');
   if(!Object.keys(errs).length){
     const vn = new Set(voidNums());
     const avail = [...nl.nums].filter(n=>!ex.nums.has(n) && !vn.has(n)).length;
@@ -650,7 +697,7 @@ function applySettings(){
 
   S.settings = {title, numbers:rawNums, ranks, order:document.querySelector('input[name=order]:checked').value,
     exclude:$('fExclude').value.trim(), fixed, memo, useImage:$('iOn').checked, sound:$('sOn').checked};
-  S.configured = true; save(); saveImg();
+  S.configured = true; save();
   $('setSheet').hidden=true;
   if(phase==='done') phase='idle';
   render();
@@ -668,14 +715,31 @@ $('cancelSet').onclick = ()=>{ $('setSheet').hidden=true; };
 $('setBtn').onclick = openSet;
 
 // 画像
-function pickImage(){ $('fileIn').value=''; $('fileIn').click(); }
-$('pickImg').onclick = pickImage;
-$('imgPane').onclick = ()=>{ if(phase==='idle'||phase==='done') pickImage(); };
-$('clearImg').onclick = ()=>{ imgData=''; saveImg(); syncImgRow(); render(); };
+let pickTarget = 'c';
+function pickImage(target){ pickTarget = target || 'c'; $('fileIn').value=''; $('fileIn').click(); }
+$('pickImg').onclick = ()=>pickImage('c');
+$('clearImg').onclick = ()=>{ setImg('c',''); syncImgRow(); render(); };
+function shrink(dataUrl){
+  return new Promise(ok=>{
+    const im=new Image();
+    im.onload=()=>{
+      const MAX=1920, sc=Math.min(1, MAX/Math.max(im.naturalWidth, im.naturalHeight));
+      if(sc>=1 && dataUrl.length<1500000){ ok(dataUrl); return; }
+      try{
+        const c=document.createElement('canvas'); c.width=Math.round(im.naturalWidth*sc); c.height=Math.round(im.naturalHeight*sc);
+        const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height);
+        ok(c.toDataURL('image/jpeg',0.88));
+      }catch(e){ ok(dataUrl); }
+    };
+    im.onerror=()=>ok(dataUrl);
+    im.src=dataUrl;
+  });
+}
 $('fileIn').addEventListener('change', ()=>{
   const f = $('fileIn').files[0]; if(!f) return;
+  const target = pickTarget;
   const rd = new FileReader();
-  rd.onload = ()=>{ imgData = rd.result; saveImg(); syncImgRow(); render(); $('eImg').hidden=true; $('pickImg').classList.remove('bad'); };
+  rd.onload = async ()=>{ setImg(target, await shrink(rd.result)); syncImgRow(); render(); $('eImg').hidden=true; $('pickImg').classList.remove('bad'); };
   rd.readAsDataURL(f);
 });
 
@@ -797,6 +861,7 @@ document.addEventListener('webkitfullscreenchange', syncFs);
 // ===== 起動 =====
 load();
 render();
+imgLoadAll().then(()=>{ render(); if(!$('setSheet').hidden) syncImgRow(); });
 try{ window.focus(); }catch(e){}
 openSet(); // 開いたら必ず設定画面から（前回の設定・記録は入ったまま）
 </script>
